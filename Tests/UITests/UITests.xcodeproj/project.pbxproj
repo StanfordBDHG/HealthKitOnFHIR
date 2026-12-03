@@ -500,8 +500,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/StanfordBDHG/XCTHealthKit.git";
 			requirement = {
-				kind = upToNextMinorVersion;
-				minimumVersion = 1.1.5;
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.2.9;
 			};
 		};
 		2F1B52D52A4F7909003AE151 /* XCRemoteSwiftPackageReference "XCTestExtensions" */ = {
