@@ -33,8 +33,7 @@ extension FHIRExtensionBuilderProtocol where Self == FHIRExtensionBuilder<HKObje
             let metadataExtension = Extension(url: FHIRExtensionUrls.metadata)
             for (key, value) in metadata {
                 // The HKObject docs state that "Keys must be NSString and values must be either NSString, NSNumber, NSDate, or HKQuantity".
-                // HealthKit returns BOOL values as boolean NSNumbers, which are matched before other NSNumbers. Numbers that `Decimal` cannot
-                // represent are skipped: infinity and NaN, which would encode as invalid JSON, and -infinity, which would silently become 0.
+                // HealthKit returns BOOL values as boolean NSNumbers, which are matched before other NSNumbers.
                 let extensionValue: Extension.ValueX
                 switch value {
                 case let value as String:
@@ -44,8 +43,8 @@ extension FHIRExtensionBuilderProtocol where Self == FHIRExtensionBuilder<HKObje
                 case let value as NSNumber:
                     if let type = Self.type(forMetadataKey: key), let value = type.init(rawValue: value.intValue) {
                         extensionValue = .coding(value.asCoding)
-                    } else if value.doubleValue.isFinite && !value.decimalValue.isNaN {
-                        extensionValue = .decimal(FHIRPrimitive(FHIRDecimal(value.decimalValue)))
+                    } else if let decimal = Self.decimal(forMetadataNumber: value) {
+                        extensionValue = .decimal(FHIRPrimitive(FHIRDecimal(decimal)))
                     } else {
                         continue
                     }
@@ -116,6 +115,25 @@ extension FHIRExtensionBuilderProtocol where Self == FHIRExtensionBuilder<HKObje
                 observation.appendExtension(metadataExtension, replaceAllExistingWithSameUrl: true)
             }
         }
+    }
+    
+    /// The decimal value of a numeric metadata value, or `nil` if `Decimal` cannot represent it.
+    ///
+    /// Binary floating-point numbers are converted through `Double`, like quantity values, which keeps their shortest
+    /// representation: `NSNumber.decimalValue` would write 72.4 as 72.40000000000001. Integers and `NSDecimalNumber`s are
+    /// converted exactly. Infinity and NaN are skipped because they would encode as invalid JSON, -infinity because it would
+    /// silently become 0, and numbers outside the range of `Decimal` because they would become NaN.
+    private static func decimal(forMetadataNumber number: NSNumber) -> Decimal? {
+        let decimal: Decimal
+        if CFNumberIsFloatType(number) && !(number is NSDecimalNumber) {
+            guard number.doubleValue.isFinite else {
+                return nil
+            }
+            decimal = Decimal(number.doubleValue)
+        } else {
+            decimal = number.decimalValue
+        }
+        return decimal.isNaN ? nil : decimal
     }
     
     private static func type(forMetadataKey key: String) -> (any FHIRCodingConvertibleHKEnum.Type)? { // swiftlint:disable:this cyclomatic_complexity

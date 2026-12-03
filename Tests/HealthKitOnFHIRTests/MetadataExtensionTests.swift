@@ -31,6 +31,10 @@ struct MetadataExtensionTests {
         try #require(observation.extension?.first { $0.url == FHIRExtensionUrls.metadata })
     }
 
+    private static func decimal(_ string: String) throws -> Extension.ValueX {
+        .decimal(FHIRPrimitive(FHIRDecimal(try #require(Decimal(string: string, locale: Locale(identifier: "en_US_POSIX"))))))
+    }
+
 
     @Test
     func booleanMetadataIsEncodedAsBoolean() throws {
@@ -62,11 +66,33 @@ struct MetadataExtensionTests {
         try checkProperty(in: metadata, ["negativeInfinity"], value: nil)
         try checkProperty(in: metadata, ["notANumber"], value: nil)
         try checkProperty(in: metadata, ["tooLargeForDecimal"], value: nil)
-        try checkProperty(in: metadata, ["finite"], value: .decimal(FHIRPrimitive(FHIRDecimal(NSNumber(value: 1.5).decimalValue))))
+        try checkProperty(in: metadata, ["finite"], value: try Self.decimal("1.5"))
 
         // The encoded observation is valid JSON, and its metadata decodes back unchanged.
         let decoded = try JSONDecoder().decode(Observation.self, from: JSONEncoder().encode(observation))
         #expect(try Self.metadataExtension(of: decoded) == metadata)
+    }
+
+
+    @Test
+    func numericMetadataKeepsItsShortestDecimalRepresentation() throws {
+        let observation = try Self.observation(metadata: [
+            "bodyTemperature": 98.6,
+            "weight": 72.4,
+            "float": Float(0.5),
+            "integer": 9_007_199_254_740_993 as Int64, // not exactly representable as a Double
+            "decimal": NSDecimalNumber(string: "0.123456789012345678901234567")
+        ])
+        let metadata = try Self.metadataExtension(of: observation)
+        try checkProperty(in: metadata, ["bodyTemperature"], value: try Self.decimal("98.6"))
+        try checkProperty(in: metadata, ["weight"], value: try Self.decimal("72.4"))
+        try checkProperty(in: metadata, ["float"], value: try Self.decimal("0.5"))
+        try checkProperty(in: metadata, ["integer"], value: try Self.decimal("9007199254740993"))
+        try checkProperty(in: metadata, ["decimal"], value: try Self.decimal("0.123456789012345678901234567"))
+        let json = try #require(String(data: JSONEncoder().encode(observation), encoding: .utf8))
+        #expect(json.contains("98.6"))
+        #expect(!json.contains("98.59999"))
+        #expect(!json.contains("72.40000"))
     }
 
 
