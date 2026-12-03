@@ -33,13 +33,11 @@ extension FHIRExtensionBuilderProtocol where Self == FHIRExtensionBuilder<HKObje
             let metadataExtension = Extension(url: FHIRExtensionUrls.metadata)
             for (key, value) in metadata {
                 // The HKObject docs state that "Keys must be NSString and values must be either NSString, NSNumber, NSDate, or HKQuantity".
-                // HealthKit returns BOOL values as boolean NSNumbers, which are matched before other NSNumbers.
+                // HealthKit returns BOOL values as boolean NSNumbers, which 1.x encodes as the decimals 1 and 0.
                 let extensionValue: Extension.ValueX
                 switch value {
                 case let value as String:
                     extensionValue = .string(value.asFHIRStringPrimitive())
-                case let value as NSNumber where CFGetTypeID(value) == CFBooleanGetTypeID():
-                    extensionValue = .boolean(value.boolValue.asPrimitive())
                 case let value as NSNumber:
                     if let type = Self.type(forMetadataKey: key), let value = type.init(rawValue: value.intValue) {
                         extensionValue = .coding(value.asCoding)

@@ -37,17 +37,17 @@ struct MetadataExtensionTests {
 
 
     @Test
-    func booleanMetadataIsEncodedAsBoolean() throws {
+    func booleanMetadataIsEncodedAsDecimal() throws {
+        // 1.x keeps encoding booleans as the decimals 1 and 0 so that the output of a patch update does not change.
         let observation = try Self.observation(metadata: [
             HKMetadataKeyWasUserEntered: true,
             "customFlag": false,
             "customCount": 3
         ])
         let metadata = try Self.metadataExtension(of: observation)
-        try checkProperty(in: metadata, [HKMetadataKeyWasUserEntered], value: .boolean(true))
-        try checkProperty(in: metadata, ["customFlag"], value: .boolean(false))
-        // Numbers that are not booleans are still encoded as decimals.
-        try checkProperty(in: metadata, ["customCount"], value: .decimal(FHIRPrimitive(FHIRDecimal(3))))
+        try checkProperty(in: metadata, [HKMetadataKeyWasUserEntered], value: try Self.decimal("1"))
+        try checkProperty(in: metadata, ["customFlag"], value: try Self.decimal("0"))
+        try checkProperty(in: metadata, ["customCount"], value: try Self.decimal("3"))
     }
 
 
