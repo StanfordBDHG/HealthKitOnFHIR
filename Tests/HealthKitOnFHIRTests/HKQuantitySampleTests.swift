@@ -2153,6 +2153,29 @@ struct HKQuantitySampleTests {
     }
     
     @Test
+    func environmentalSoundReduction() throws {
+        let observation = try createObservationFrom(
+            type: HKQuantityType(.environmentalSoundReduction),
+            quantity: HKQuantity(unit: .decibelAWeightedSoundPressureLevel(), doubleValue: 23)
+        )
+        #expect(observation.code.coding == [
+            createCoding(
+                code: "HKQuantityTypeIdentifierEnvironmentalSoundReduction",
+                display: "Environmental Sound Reduction",
+                system: .apple
+            )
+        ])
+        #expect(observation.value == .quantity(
+            Quantity(
+                code: "dB(SPL)",
+                system: "http://unitsofmeasure.org".asFHIRURIPrimitive(),
+                unit: "dB(SPL)",
+                value: 23.asFHIRDecimalPrimitive()
+            )
+        ))
+    }
+    
+    @Test
     func unsupportedTypeSample() throws {
         let quantitySample = HKQuantitySample(
             type: HKQuantityType(.nikeFuel),

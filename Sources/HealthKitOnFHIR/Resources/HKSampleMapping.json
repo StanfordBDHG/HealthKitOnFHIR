@@ -1989,10 +1989,10 @@
                 }
             ],
             "unit": {
-                "code": "dB(HL)",
-                "hkunit": "dBHL",
+                "code": "dB(SPL)",
+                "hkunit": "dBASPL",
                 "system": "http://unitsofmeasure.org",
-                "unit": "dB(HL)"
+                "unit": "dB(SPL)"
             }
         },
         "HKQuantityTypeIdentifierEstimatedWorkoutEffortScore": {

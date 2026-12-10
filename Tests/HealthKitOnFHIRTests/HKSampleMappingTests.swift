@@ -31,4 +31,29 @@ struct HKSampleMappingTests {
             }
         }
     }
+    
+    /// Every quantity type must be mapped to a unit HealthKit can express its samples in.
+    ///
+    /// Otherwise converting a sample of that type fails, as `HKQuantity.doubleValue(for:)` only accepts compatible units.
+    @Test
+    func quantityUnitsAreCompatibleWithTheirSampleType() {
+        // HealthKit expresses effort scores only in `appleEffortScore`, which needs iOS 18 / macOS 15,
+        // while this package still supports iOS 17 / macOS 14.
+        let effortScores: Set<String> = [
+            "HKQuantityTypeIdentifierWorkoutEffortScore",
+            "HKQuantityTypeIdentifierEstimatedWorkoutEffortScore"
+        ]
+        let mapping = HKSampleMapping.default.quantitySampleMapping
+        #expect(mapping.count > 100)
+        for (type, entry) in mapping {
+            let compatible = type.is(compatibleWith: entry.unit.hkunit)
+            if effortScores.contains(type.identifier) {
+                withKnownIssue("Effort scores are mapped to `count`") {
+                    #expect(compatible, "\(type.identifier) is mapped to \(entry.unit.hkunit.unitString)")
+                }
+            } else {
+                #expect(compatible, "\(type.identifier) is mapped to \(entry.unit.hkunit.unitString)")
+            }
+        }
+    }
 }
